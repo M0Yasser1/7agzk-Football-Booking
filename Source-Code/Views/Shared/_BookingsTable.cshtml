@@ -1,0 +1,100 @@
+@model List<BookingSummaryViewModel>
+@{
+    var showActions = ViewData["ShowActions"] as bool? ?? false;
+}
+@if (Model.Count == 0)
+{
+    <div class="card-body"><p class="inline-note">No bookings found.</p></div>
+}
+else
+{
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Customer</th>
+                    <th>Field</th>
+                    <th>Date &amp; time</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                    <th>Payment</th>
+                    @if (showActions)
+                    {
+                        <th></th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var b in Model)
+                {
+                    <tr>
+                        <td>@b.Id</td>
+                        <td>
+                            <strong>@b.CustomerName</strong>
+                            <div class="muted">@b.CustomerPhone · @b.CustomerEmail</div>
+                        </td>
+                        <td>
+                            @if (b.HasSlots)
+                            {
+                                @b.FieldName
+                                <div class="muted">@b.FieldType</div>
+                            }
+                            else
+                            {
+                                <span class="muted">Hours released</span>
+                            }
+                        </td>
+                        <td>
+                            @if (b.HasSlots)
+                            {
+                                @b.Date!.Value.ToString("ddd d MMM yyyy")
+                                <div class="muted">@b.TimeLabel (@b.Hours h)</div>
+                            }
+                            else
+                            {
+                                <span class="muted">—</span>
+                            }
+                        </td>
+                        <td class="nowrap">@((b.HasSlots || b.PaymentRef != null) ? b.Total.ToString("N0") + " EGP" : "—")</td>
+                        <td>
+                            <partial name="_StatusBadge" model="b.Status" />
+                            <div class="muted">@b.CreatedAt.ToString("d MMM, h:mm tt")</div>
+                        </td>
+                        <td>
+                            @if (b.PaymentRef != null)
+                            {
+                                <partial name="_StatusBadge" model="b.PaymentStatus!" />
+                                <div class="muted">@b.PaymentMethod</div>
+                                <div class="muted">@b.PaymentRef</div>
+                            }
+                            else
+                            {
+                                <span class="muted">—</span>
+                            }
+                        </td>
+                        @if (showActions)
+                        {
+                            <td>
+                                <div class="actions">
+                                    @if (b.Status == BookingStatuses.Pending)
+                                    {
+                                        <form asp-controller="AdminBookings" asp-action="MarkPaid" asp-route-id="@b.Id" method="post" data-confirm="Mark booking #@b.Id as paid at the club?">
+                                            <button class="btn btn-primary btn-sm" type="submit">Mark paid</button>
+                                        </form>
+                                    }
+                                    @if (b.Status != BookingStatuses.Cancelled)
+                                    {
+                                        <form asp-controller="AdminBookings" asp-action="Cancel" asp-route-id="@b.Id" method="post" data-confirm="Cancel booking #@b.Id? Its hours will become available again.">
+                                            <button class="btn btn-danger btn-sm" type="submit">Cancel</button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

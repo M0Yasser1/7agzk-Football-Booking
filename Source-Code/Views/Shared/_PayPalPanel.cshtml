@@ -1,0 +1,21 @@
+@model PayPalPanelViewModel
+<div class="panel">
+    <h3>Payment</h3>
+
+    <form asp-controller="@Model.Controller" asp-action="Pay" asp-route-id="@Model.Id" method="post">
+        <div class="method-list">
+            <span class="form-label">Payment method</span>
+            <label class="method method-paypal">
+                <input type="radio" name="method" value="@PaymentMethods.PayPal" checked />
+                <span class="paypal-wordmark" aria-label="PayPal"><b>Pay</b><i>Pal</i></span>
+                <small>Pay securely with your PayPal account</small>
+            </label>
+        </div>
+        <div class="pay-total"><span>Amount to pay</span><strong>@Model.Amount.ToString("N0") EGP</strong></div>
+        <button type="submit" class="btn btn-primary btn-lg btn-block" id="payButton">Pay with PayPal</button>
+    </form>
+
+    <form asp-controller="@Model.Controller" asp-action="Cancel" asp-route-id="@Model.Id" method="post" class="text-center" data-confirm="@Model.CancelConfirm">
+        <button type="submit" class="btn btn-danger btn-sm mt-2">Cancel booking</button>
+    </form>
+</div>

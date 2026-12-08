@@ -1,0 +1,22 @@
+@{
+    var success = TempData["Success"] as string;
+    var error = TempData["Error"] as string;
+    var info = TempData["Info"] as string;
+}
+@if (success != null || error != null || info != null)
+{
+    <div class="flash-stack" role="status" aria-live="polite">
+        @if (success != null)
+        {
+            <div class="flash success"><span>✓</span><span>@success</span><button type="button" class="flash-close" aria-label="Close">×</button></div>
+        }
+        @if (error != null)
+        {
+            <div class="flash error"><span>!</span><span>@error</span><button type="button" class="flash-close" aria-label="Close">×</button></div>
+        }
+        @if (info != null)
+        {
+            <div class="flash info"><span>i</span><span>@info</span><button type="button" class="flash-close" aria-label="Close">×</button></div>
+        }
+    </div>
+}

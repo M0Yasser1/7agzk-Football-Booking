@@ -1,0 +1,22 @@
+@model CoachCardViewModel
+@{
+    var coach = Model.Coach;
+}
+<article class="coach-card">
+    <div class="coach-top">
+        <div>
+            <small>Coach</small>
+            <h3>@coach.FullName</h3>
+        </div>
+        <partial name="_CoachPhoto" model="@((coach.FullName, coach.CoachImage, "coach-photo"))" />
+    </div>
+    <p>@coach.Experience</p>
+    <span class="coach-sessions">@(Model.UpcomingSessions switch { 0 => "No upcoming sessions yet", 1 => "1 upcoming session", var n => $"{n} upcoming sessions" })</span>
+    <div class="coach-footer">
+        <a class="btn btn-primary btn-sm" asp-controller="Training" asp-action="Index" asp-route-coachId="@coach.Id">Book Training Session</a>
+        <div class="price-box">
+            <small>Price</small>
+            <span class="price-tag">@coach.Price.ToString("N0") <span class="cur">EGP</span><span class="per">/ session</span></span>
+        </div>
+    </div>
+</article>

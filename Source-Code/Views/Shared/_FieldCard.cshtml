@@ -1,0 +1,29 @@
+@model FieldCardViewModel
+@{
+    var f = Model.Field;
+    var isActive = f.Status == FieldStatuses.Active;
+}
+<article class="field-card">
+    <div class="field-card-media">
+        <img src="@(f.FieldImage ?? "/images/fields/pitch-5.svg")" alt="@f.Name" loading="lazy" />
+        <span class="chip">@f.Type</span>
+    </div>
+    <div class="field-card-body">
+        <h3>@f.Name</h3>
+        <p>@f.Description</p>
+        <div class="field-card-footer">
+            @if (isActive)
+            {
+                <a class="btn btn-primary" asp-controller="Fields" asp-action="Book" asp-route-id="@f.Id">Book</a>
+            }
+            else
+            {
+                <span class="chip chip-warn">Under maintenance</span>
+            }
+            <div class="price-box">
+                <small>Price</small>
+                <span class="price-tag">@Model.PricePerHour.ToString("N0") <span class="cur">EGP</span><span class="per">/ hour</span></span>
+            </div>
+        </div>
+    </div>
+</article>

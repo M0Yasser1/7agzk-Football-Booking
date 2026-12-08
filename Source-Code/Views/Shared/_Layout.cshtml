@@ -1,0 +1,162 @@
+@using System.Security.Claims
+@using Microsoft.Extensions.Options
+@inject IOptions<SocialLinksOptions> Social
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+    string Active(string c, string? a = null) =>
+        string.Equals(controller, c, StringComparison.OrdinalIgnoreCase)
+        && (a == null || string.Equals(action, a, StringComparison.OrdinalIgnoreCase)) ? "active" : "";
+
+    var isSignedIn = User.Identity?.IsAuthenticated == true;
+    var userName = User.Identity?.Name ?? "";
+    var initials = string.Concat(userName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => p[0]));
+    var isAdmin = User.IsInRole(Roles.Admin);
+
+    // Fields / Training / How To Book are sections of the home page: on the home page the links
+    // only scroll (no reload); on other pages they open the home page at that section.
+    var isHome = string.Equals(controller, "Home", StringComparison.OrdinalIgnoreCase)
+                 && string.Equals(action, "Index", StringComparison.OrdinalIgnoreCase);
+    var homeUrl = Url.Action("Index", "Home") ?? "/";
+    string Section(string id) => isHome ? "#" + id : homeUrl + "#" + id;
+    var facebookUrl = Social.Value.Facebook;
+    var instagramUrl = Social.Value.Instagram;
+}
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@(ViewData["Title"] is string t ? $"{t} · 7agzk" : "7agzk · Football Pitch Booking")</title>
+    <meta name="description" content="Book a 5-a-side, 7-a-side or 11-a-side football pitch at 7agzk in a few clicks." />
+    <link rel="icon" type="image/svg+xml" href="~/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body>
+    <header class="site-header">
+        <nav class="container nav" aria-label="Main navigation">
+            <a class="logo" asp-controller="Home" asp-action="Index" aria-label="7agzk home">
+                <partial name="_LogoMark" />
+                <span>7ag<em>zk</em></span>
+            </a>
+
+            <ul class="nav-links" id="mainNav">
+                <li><a class="@(isHome ? "active" : "")" href="@(isHome ? "#home" : homeUrl)" data-nav-section="home">Home</a></li>
+                <li><a class="@Active("Fields")" href="@Section("fields")" data-nav-section="fields">Fields</a></li>
+                <li><a class="@Active("Training")" href="@Section("training")" data-nav-section="training">Training</a></li>
+                <li><a href="@Section("how-to-book")" data-nav-section="how-to-book">How To Book</a></li>
+            </ul>
+
+            <div class="nav-actions">
+                <button class="nav-toggle" type="button" data-toggle-target="mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Open menu"><span></span></button>
+
+                <div class="user-menu">
+                    <button id="avatarButton" type="button" class="avatar-btn @(isSignedIn ? "" : "guest")" aria-haspopup="true" aria-expanded="false" aria-controls="userDropdown"
+                            aria-label="@(isSignedIn ? $"Account menu for {userName}" : "Account menu")">
+                        @if (isSignedIn)
+                        {
+                            @initials
+                        }
+                        else
+                        {
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>
+                        }
+                    </button>
+                    <div class="dropdown" id="userDropdown">
+                        @if (isSignedIn)
+                        {
+                            <div class="dropdown-header">
+                                <strong>@userName</strong>
+                                <small>@User.FindFirst(ClaimTypes.Email)?.Value</small>
+                            </div>
+                            @if (isAdmin)
+                            {
+                                <a asp-controller="AdminDashboard" asp-action="Index">Admin dashboard</a>
+                            }
+                            else
+                            {
+                                <a asp-controller="Bookings" asp-action="Index">My bookings</a>
+                            }
+                            <form asp-controller="Account" asp-action="Logout" method="post">
+                                <button type="submit">Log out</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <a asp-controller="Account" asp-action="Login">Log in</a>
+                            <a asp-controller="Account" asp-action="Register">Create an account</a>
+                        }
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main id="main">
+        <div class="container"><partial name="_Flash" /></div>
+        @RenderBody()
+    </main>
+
+    <footer class="site-footer">
+        <div class="container footer-grid">
+            <div>
+                <a class="logo" asp-controller="Home" asp-action="Index"><partial name="_LogoMark" /><span>7ag<em>zk</em></span></a>
+                <p>One club, three pitches. Pick your field, choose your hours and play — booking takes less than a minute.</p>
+                <div class="social-links">
+                    <a class="social-link" href="@facebookUrl" target="_blank" rel="noopener noreferrer" aria-label="7agzk on Facebook (opens in a new tab)">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 21v-7.5h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.5-1.5h1.6V4.4c-.3 0-1.2-.1-2.3-.1-2.3 0-3.8 1.4-3.8 3.9v2.3H8v3h2.5V21h3Z" /></svg>
+                    </a>
+                    <a class="social-link" href="@instagramUrl" target="_blank" rel="noopener noreferrer" aria-label="7agzk on Instagram (opens in a new tab)">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5" fill="none" stroke="currentColor" stroke-width="2" /><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2" /><circle cx="17.2" cy="6.8" r="1.2" fill="currentColor" /></svg>
+                    </a>
+                </div>
+            </div>
+            <div>
+                <h4>Explore</h4>
+                <ul>
+                    <li><a href="@(isHome ? "#home" : homeUrl)">Home</a></li>
+                    <li><a href="@Section("fields")">Fields</a></li>
+                    <li><a href="@Section("training")">Training</a></li>
+                    <li><a href="@Section("how-to-book")">How To Book</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4>Your account</h4>
+                <ul>
+                    @if (isSignedIn && !isAdmin)
+                    {
+                        <li><a asp-controller="Bookings" asp-action="Index">My bookings</a></li>
+                    }
+                    else if (!isSignedIn)
+                    {
+                        <li><a asp-controller="Account" asp-action="Login">Log in</a></li>
+                        <li><a asp-controller="Account" asp-action="Register">Create an account</a></li>
+                    }
+                    else
+                    {
+                        <li><a asp-controller="AdminDashboard" asp-action="Index">Admin dashboard</a></li>
+                    }
+                </ul>
+            </div>
+            <div>
+                <h4>Follow us</h4>
+                <ul>
+                    <li><a href="@facebookUrl" target="_blank" rel="noopener noreferrer">Facebook</a></li>
+                    <li><a href="@instagramUrl" target="_blank" rel="noopener noreferrer">Instagram</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="container footer-bottom">
+            <span>© @DateTime.Now.Year 7agzk Football Club. All rights reserved.</span>
+            <span>Open daily · Floodlit pitches</span>
+        </div>
+    </footer>
+
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
