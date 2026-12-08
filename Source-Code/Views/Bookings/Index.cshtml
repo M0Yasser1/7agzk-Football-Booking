@@ -1,0 +1,131 @@
+@model MyBookingsViewModel
+@{
+    ViewData["Title"] = "My bookings";
+    var fieldsUrl = Url.Action("Index", "Home") + "#fields";
+    var trainingUrl = Url.Action("Index", "Training");
+}
+<section class="container page-title">
+    <span class="eyebrow">My account</span>
+    <h1>My bookings</h1>
+    <p>Track the status of your field and training bookings and complete pending payments.</p>
+</section>
+
+<section class="section-sm">
+    <div class="container">
+        <div class="list-head">
+            <h2>Field bookings</h2>
+            <a class="link-arrow" href="@fieldsUrl">Book a field</a>
+        </div>
+        @if (Model.FieldBookings.Count == 0)
+        {
+            <div class="empty-state">
+                <h3>You have no field bookings yet</h3>
+                <p>Choose a field and book your first match.</p>
+                <a class="btn btn-primary" href="@fieldsUrl">Book a field</a>
+            </div>
+        }
+        else
+        {
+            <div class="booking-list">
+                @foreach (var b in Model.FieldBookings)
+                {
+                    <article class="booking-item">
+                        <div class="thumb">
+                            <img src="@(b.FieldImage ?? "/images/fields/pitch-5.svg")" alt="" />
+                        </div>
+                        <div>
+                            <h3>@(b.FieldName ?? "Field booking") <span class="booking-id">#@b.Id</span></h3>
+                            <div class="booking-meta">
+                                @if (b.HasSlots)
+                                {
+                                    <span>Date: <b>@b.Date!.Value.ToString("ddd, d MMM yyyy")</b></span>
+                                    <span>Time: <b>@b.TimeLabel</b></span>
+                                    <span>Hours: <b>@b.Hours</b></span>
+                                }
+                                else
+                                {
+                                    <span>The hours of this booking were released.</span>
+                                }
+                                <span>Booked on: <b>@b.CreatedAt.ToString("d MMM yyyy, h:mm tt")</b></span>
+                                @if (b.PaymentRef != null)
+                                {
+                                    <span>Payment: <b>@b.PaymentMethod · @b.PaymentRef</b></span>
+                                }
+                            </div>
+                        </div>
+                        <div class="booking-side">
+                            <partial name="_StatusBadge" model="b.Status" />
+                            @if (b.HasSlots || b.PaymentRef != null)
+                            {
+                                <span class="amount">@b.Total.ToString("N0") EGP</span>
+                            }
+                            @if (b.Status == BookingStatuses.Pending)
+                            {
+                                <span class="form-hint">Pay within <span data-countdown="@b.ExpiresAt!.Value.ToString("yyyy-MM-ddTHH:mm:ss")">--:--</span></span>
+                                <div class="booking-actions">
+                                    <a class="btn btn-primary btn-sm" asp-action="Payment" asp-route-id="@b.Id">Complete payment</a>
+                                    <form asp-action="Cancel" asp-route-id="@b.Id" method="post" data-confirm="Cancel this booking? Its hours will become available to others.">
+                                        <button type="submit" class="btn btn-danger btn-sm">Cancel</button>
+                                    </form>
+                                </div>
+                            }
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+
+        <div class="list-head mt-section">
+            <h2>Training sessions</h2>
+            <a class="link-arrow" href="@trainingUrl">Book a session</a>
+        </div>
+        @if (Model.TrainingBookings.Count == 0)
+        {
+            <div class="empty-state">
+                <h3>You have not booked any training yet</h3>
+                <p>Join a group session with one of our coaches.</p>
+                <a class="btn btn-primary" href="@trainingUrl">See training sessions</a>
+            </div>
+        }
+        else
+        {
+            <div class="booking-list">
+                @foreach (var t in Model.TrainingBookings)
+                {
+                    <article class="booking-item">
+                        <div class="thumb thumb-coach">
+                            <partial name="_CoachPhoto" model="@((t.CoachName, t.CoachImage, "thumb-coach-img"))" />
+                        </div>
+                        <div>
+                            <h3>Training with @t.CoachName <span class="booking-id">#@t.Id</span></h3>
+                            <div class="booking-meta">
+                                <span>Date: <b>@t.Start.ToString("ddd, d MMM yyyy")</b></span>
+                                <span>Time: <b>@t.Start.ToString("h:mm tt") – @t.End.ToString("h:mm tt")</b></span>
+                                <span>Field: <b>@t.FieldName</b></span>
+                                <span>Booked on: <b>@t.CreatedAt.ToString("d MMM yyyy, h:mm tt")</b></span>
+                                @if (t.PaymentRef != null)
+                                {
+                                    <span>Payment: <b>@t.PaymentMethod · @t.PaymentRef</b></span>
+                                }
+                            </div>
+                        </div>
+                        <div class="booking-side">
+                            <partial name="_StatusBadge" model="t.Status" />
+                            <span class="amount">@t.Amount.ToString("N0") EGP</span>
+                            @if (t.Status == BookingStatuses.Pending)
+                            {
+                                <span class="form-hint">Pay within <span data-countdown="@t.ExpiresAt!.Value.ToString("yyyy-MM-ddTHH:mm:ss")">--:--</span></span>
+                                <div class="booking-actions">
+                                    <a class="btn btn-primary btn-sm" asp-controller="Training" asp-action="Payment" asp-route-id="@t.Id">Complete payment</a>
+                                    <form asp-controller="Training" asp-action="Cancel" asp-route-id="@t.Id" method="post" data-confirm="Cancel this training booking?">
+                                        <button type="submit" class="btn btn-danger btn-sm">Cancel</button>
+                                    </form>
+                                </div>
+                            }
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </div>
+</section>
