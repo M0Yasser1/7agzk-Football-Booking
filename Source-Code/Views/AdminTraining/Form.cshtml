@@ -1,0 +1,130 @@
+@model AdminTrainingFormPageViewModel
+@{
+    var isEdit = Model.Form.Id > 0;
+    ViewData["Title"] = isEdit ? "Edit training session" : "New training session";
+}
+@section TopActions {
+    <a class="btn btn-outline btn-sm" asp-action="Index">← Back to sessions</a>
+}
+
+@if (Model.Coaches.Count == 0)
+{
+    <div class="card"><div class="card-body"><p class="inline-note">Add a coach first. <a asp-controller="AdminCoaches" asp-action="Create">Add coach</a></p></div></div>
+}
+else
+{
+    <div class="card form-card">
+        <div class="card-body">
+            <form method="post" asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@(isEdit ? Model.Form.Id : null)" novalidate>
+                <div asp-validation-summary="All" class="validation-summary-errors"></div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label class="form-label" asp-for="Form.CoachId"></label>
+                        <select class="form-select" asp-for="Form.CoachId" id="coachSelect">
+                            <option value="">Choose a coach…</option>
+                            @foreach (var c in Model.Coaches)
+                            {
+                                <option value="@c.Id" data-price="@c.Price.ToString(System.Globalization.CultureInfo.InvariantCulture)">@c.FullName (@c.Price.ToString("N0") EGP)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" asp-for="Form.FieldId"></label>
+                        <select class="form-select" asp-for="Form.FieldId">
+                            <option value="">Choose a field…</option>
+                            @foreach (var f in Model.Fields)
+                            {
+                                <option value="@f.Id">@f.Name (@f.Type)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" asp-for="Form.Date"></label>
+                        <input class="form-control" asp-for="Form.Date" type="date" />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" asp-for="Form.StartTime"></label>
+                        <input class="form-control" asp-for="Form.StartTime" type="time" step="900" />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" asp-for="Form.DurationMinutes"></label>
+                        <input class="form-control" asp-for="Form.DurationMinutes" type="number" min="30" max="300" step="15" />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" asp-for="Form.MaxPlayer"></label>
+                        <input class="form-control" asp-for="Form.MaxPlayer" type="number" min="1" max="100" />
+                    </div>
+                </div>
+                <p class="inline-note" id="sessionPriceNote">
+                    Price per player: <strong id="sessionPrice">@(Model.Price?.ToString("N0") ?? "—")</strong> EGP — taken from the coach's price
+                    (edit it in <a asp-controller="AdminCoaches" asp-action="Index">Coaches</a>).
+                </p>
+                <p class="inline-note">The field can't have customer bookings or another session at the same time, and the coach can't be in two sessions at once.
+                    Free hours on the field are automatically closed to customers during the session.</p>
+                <div class="form-actions">
+                    <button class="btn btn-primary" type="submit">@(isEdit ? "Save changes" : "Create session")</button>
+                    <a class="btn btn-outline" asp-action="Index">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @if (isEdit)
+    {
+        <div class="card mt-3">
+            <div class="card-header"><h3>Players (@Model.Participants.Count(p => p.Status != BookingStatuses.Cancelled) / @Model.Form.MaxPlayer)</h3></div>
+            @if (Model.Participants.Count == 0)
+            {
+                <div class="card-body"><p class="inline-note">No one has booked this session yet.</p></div>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead><tr><th>#</th><th>Customer</th><th>Status</th><th>Payment</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var p in Model.Participants)
+                            {
+                                <tr>
+                                    <td>@p.Id</td>
+                                    <td><strong>@p.CustomerName</strong><div class="muted">@p.CustomerPhone · @p.CustomerEmail</div></td>
+                                    <td><partial name="_StatusBadge" model="p.Status" /><div class="muted">@p.CreatedAt.ToString("d MMM, h:mm tt")</div></td>
+                                    <td>
+                                        @if (p.PaymentRef != null)
+                                        {
+                                            <partial name="_StatusBadge" model="p.PaymentStatus!" />
+                                            <div class="muted">@p.Amount.ToString("N0") EGP · @p.PaymentMethod</div>
+                                            <div class="muted">@p.PaymentRef</div>
+                                        }
+                                        else
+                                        {
+                                            <span class="muted">—</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <div class="actions">
+                                            @if (p.Status == BookingStatuses.Pending)
+                                            {
+                                                <form asp-action="MarkPaid" asp-route-bookingId="@p.Id" method="post" data-confirm="Mark this place as paid at the club?">
+                                                    <input type="hidden" name="sessionId" value="@Model.Form.Id" />
+                                                    <button class="btn btn-primary btn-sm" type="submit">Mark paid</button>
+                                                </form>
+                                            }
+                                            @if (p.Status != BookingStatuses.Cancelled)
+                                            {
+                                                <form asp-action="CancelBooking" asp-route-bookingId="@p.Id" method="post" data-confirm="Cancel this player's booking?">
+                                                    <input type="hidden" name="sessionId" value="@Model.Form.Id" />
+                                                    <button class="btn btn-danger btn-sm" type="submit">Cancel</button>
+                                                </form>
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    }
+}

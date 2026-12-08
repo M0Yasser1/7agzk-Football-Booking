@@ -1,0 +1,56 @@
+@model AdminTrainingPageViewModel
+@{
+    ViewData["Title"] = "Training sessions";
+    ViewData["Subtitle"] = "Group sessions customers can book from the home page, up to the maximum number of players.";
+}
+@section TopActions {
+    <a class="btn btn-outline btn-sm" asp-controller="AdminCoaches" asp-action="Index">Coaches</a>
+    <a class="btn btn-primary btn-sm" asp-action="Create">+ New session</a>
+}
+
+<div class="card">
+    <div class="card-header">
+        <div class="tabs">
+            <a class="@(Model.Show == "upcoming" ? "active" : "")" asp-action="Index" asp-route-show="upcoming">Upcoming</a>
+            <a class="@(Model.Show == "past" ? "active" : "")" asp-action="Index" asp-route-show="past">Past</a>
+        </div>
+        <span class="inline-note">@Model.Sessions.Count session(s)</span>
+    </div>
+    @if (Model.Sessions.Count == 0)
+    {
+        <div class="card-body"><p class="inline-note">No @Model.Show sessions. <a asp-action="Create">Create a session</a>.</p></div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr><th>Date &amp; time</th><th>Coach</th><th>Field</th><th>Players</th><th>Price</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.Sessions)
+                    {
+                        var s = row.Session;
+                        <tr>
+                            <td class="nowrap"><strong>@s.StartTime.ToString("ddd d MMM yyyy")</strong>
+                                <div class="muted">@s.StartTime.ToString("h:mm tt") – @s.EndTime.ToString("h:mm tt") (@((int)(s.EndTime - s.StartTime).TotalMinutes) min)</div></td>
+                            <td><div class="cell-with-avatar"><partial name="_CoachPhoto" model="@((s.Coach.FullName, s.Coach.CoachImage, "table-avatar"))" />@s.Coach.FullName</div></td>
+                            <td>@s.field.Name<div class="muted">@s.field.Type</div></td>
+                            <td class="nowrap"><strong>@row.Booked / @s.MaxPlayer</strong>
+                                <div class="muted">@row.Paid paid@(row.Booked >= s.MaxPlayer ? " · Full" : "")</div></td>
+                            <td class="nowrap">@s.price.ToString("N0") EGP</td>
+                            <td>
+                                <div class="actions">
+                                    <a class="btn btn-outline btn-sm" asp-action="Edit" asp-route-id="@s.Id">Edit &amp; players</a>
+                                    <form asp-action="Delete" asp-route-id="@s.Id" method="post" data-confirm="Delete this training session?">
+                                        <button class="btn btn-danger btn-sm" type="submit">Delete</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
