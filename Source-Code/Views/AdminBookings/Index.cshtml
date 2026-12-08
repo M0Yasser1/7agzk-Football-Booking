@@ -1,0 +1,35 @@
+@model AdminBookingsPageViewModel
+@{
+    ViewData["Title"] = "Bookings";
+    ViewData["Subtitle"] = "All customer field bookings. Unpaid bookings are cancelled automatically after the payment time limit.";
+    ViewData["ShowActions"] = true;
+}
+
+<div class="card">
+    <div class="card-header">
+        <form class="filters" method="get" asp-action="Index" data-autosubmit>
+            <div class="form-group">
+                <label for="status">Status</label>
+                <select class="form-select" id="status" name="status">
+                    <option value="">All statuses</option>
+                    @foreach (var s in new[] { BookingStatuses.Pending, BookingStatuses.Paid, BookingStatuses.Cancelled })
+                    {
+                        <option value="@s" selected="@(Model.Status == s)">@s</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="date">Play date</label>
+                <input class="form-control" type="date" id="date" name="date" value="@Model.Date?.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="form-group">
+                <label for="search">Search</label>
+                <input class="form-control" type="search" id="search" name="search" value="@Model.Search" placeholder="Name, email, phone or payment ref" />
+            </div>
+            <button class="btn btn-outline btn-sm" type="submit">Filter</button>
+            <a class="btn btn-sm" asp-action="Index">Reset</a>
+        </form>
+        <span class="inline-note">@Model.Bookings.Count booking(s)</span>
+    </div>
+    <partial name="_BookingsTable" model="Model.Bookings" view-data="ViewData" />
+</div>
