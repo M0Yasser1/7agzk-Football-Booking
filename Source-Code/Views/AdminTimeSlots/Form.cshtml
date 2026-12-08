@@ -1,0 +1,60 @@
+@model SlotFormViewModel
+@{
+    var isEdit = Model.Id > 0;
+    ViewData["Title"] = isEdit ? "Edit time slot" : "Add time slot";
+    var fields = (List<Field>)ViewBag.Fields;
+}
+@section TopActions {
+    <a class="btn btn-outline btn-sm" asp-action="Index" asp-route-fieldId="@Model.FieldId" asp-route-date="@Model.Date.ToString("yyyy-MM-dd")">← Back to time slots</a>
+}
+
+<div class="card form-card">
+    <div class="card-body">
+        <form method="post" asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@(isEdit ? Model.Id : null)" novalidate>
+            <div asp-validation-summary="All" class="validation-summary-errors"></div>
+            <div class="form-grid">
+                <div class="form-group full">
+                    <label class="form-label" asp-for="FieldId"></label>
+                    @if (isEdit)
+                    {
+                        <input type="hidden" asp-for="FieldId" />
+                        <input class="form-control" value="@fields.FirstOrDefault(f => f.Id == Model.FieldId)?.Name" disabled />
+                    }
+                    else
+                    {
+                        <select class="form-select" asp-for="FieldId">
+                            @foreach (var f in fields)
+                            {
+                                <option value="@f.Id">@f.Name (@f.Type)</option>
+                            }
+                        </select>
+                    }
+                </div>
+                <div class="form-group">
+                    <label class="form-label" asp-for="Date"></label>
+                    <input class="form-control" asp-for="Date" type="date" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label" asp-for="Status"></label>
+                    <select class="form-select" asp-for="Status">
+                        <option value="@SlotStatuses.Available">Available (customers can book)</option>
+                        <option value="@SlotStatuses.Unavailable">Unavailable (closed)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" asp-for="StartTime"></label>
+                    <input class="form-control" asp-for="StartTime" type="time" step="900" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label" asp-for="EndTime"></label>
+                    <input class="form-control" asp-for="EndTime" type="time" step="900" />
+                    <p class="form-hint">Use 12:00 AM to end the slot at midnight.</p>
+                </div>
+            </div>
+            <p class="inline-note">The price is set automatically from the field's hourly price.</p>
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">@(isEdit ? "Save changes" : "Add slot")</button>
+            </div>
+        </form>
+    </div>
+</div>

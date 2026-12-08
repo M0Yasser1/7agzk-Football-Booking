@@ -1,0 +1,143 @@
+@model AdminSlotsPageViewModel
+@{
+    ViewData["Title"] = "Time slots";
+    ViewData["Subtitle"] = "Open the hours customers can book. Booked slots cannot be edited or deleted.";
+    var selectedField = Model.Fields.FirstOrDefault(f => f.Id == Model.FieldId);
+}
+
+@if (Model.Fields.Count == 0)
+{
+    <div class="card"><div class="card-body"><p class="inline-note">Add a field first. <a asp-controller="AdminFields" asp-action="Create">Add field</a></p></div></div>
+}
+else
+{
+    <div class="admin-grid-2">
+        <div class="card">
+            <div class="card-header">
+                <form class="filters" method="get" asp-action="Index" data-autosubmit>
+                    <div class="form-group">
+                        <label for="fieldId">Field</label>
+                        <select class="form-select" id="fieldId" name="fieldId">
+                            @foreach (var f in Model.Fields)
+                            {
+                                <option value="@f.Id" selected="@(f.Id == Model.FieldId)">@f.Name (@f.Type)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="date">Date</label>
+                        <input class="form-control" type="date" id="date" name="date" value="@Model.Date.ToString("yyyy-MM-dd")" />
+                    </div>
+                    <noscript><button class="btn btn-outline btn-sm" type="submit">Show</button></noscript>
+                </form>
+                <a class="btn btn-primary btn-sm" asp-action="Create" asp-route-fieldId="@Model.FieldId" asp-route-date="@Model.Date.ToString("yyyy-MM-dd")">+ Add one slot</a>
+            </div>
+
+            @if (Model.Slots.Count == 0)
+            {
+                <div class="card-body"><p class="inline-note">No slots for @selectedField?.Name on @Model.Date.ToString("dddd d MMM yyyy"). Use “Generate slots” to open hours.</p></div>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead>
+                            <tr><th>Time</th><th>Price</th><th>Status</th><th>Booking</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in Model.Slots)
+                            {
+                                var s = row.Slot;
+                                <tr>
+                                    <td class="nowrap"><strong>@row.Label</strong>
+                                        @if (row.OverlapsTraining)
+                                        {
+                                            <div class="muted">Overlaps a training session</div>
+                                        }
+                                    </td>
+                                    <td class="nowrap">@s.price.ToString("N0") EGP</td>
+                                    <td><span class="slot-status @s.Status">@s.Status</span></td>
+                                    <td>
+                                        @if (s.BookingId != null)
+                                        {
+                                            <a asp-controller="AdminBookings" asp-action="Index" asp-route-date="@s.Date.ToString("yyyy-MM-dd")">#@s.BookingId</a>
+                                            <div class="muted">@row.CustomerName · @row.BookingStatus</div>
+                                        }
+                                        else
+                                        {
+                                            <span class="muted">—</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (s.BookingId == null)
+                                        {
+                                            <div class="actions">
+                                                <a class="btn btn-outline btn-sm" asp-action="Edit" asp-route-id="@s.Id">Edit</a>
+                                                <form asp-action="Delete" asp-route-id="@s.Id" method="post" data-confirm="Delete the @row.Label slot?">
+                                                    <input type="hidden" name="fieldId" value="@s.FieldId" />
+                                                    <input type="hidden" name="date" value="@s.Date.ToString("yyyy-MM-dd")" />
+                                                    <button class="btn btn-danger btn-sm" type="submit">Delete</button>
+                                                </form>
+                                            </div>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+
+        <div class="card">
+            <div class="card-header"><h3>Generate slots</h3></div>
+            <div class="card-body">
+                <p class="inline-note">Creates one-hour slots for every day in the range. Hours that already exist, are in the past or overlap a training session are skipped.</p>
+                <form method="post" asp-action="Generate">
+                    <div class="form-group">
+                        <label class="form-label" asp-for="Generate.FieldId"></label>
+                        <select class="form-select" asp-for="Generate.FieldId">
+                            @foreach (var f in Model.Fields)
+                            {
+                                <option value="@f.Id">@f.Name (@f.Type)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label" asp-for="Generate.FromDate"></label>
+                            <input class="form-control" asp-for="Generate.FromDate" type="date" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" asp-for="Generate.ToDate"></label>
+                            <input class="form-control" asp-for="Generate.ToDate" type="date" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" asp-for="Generate.FromHour"></label>
+                            <select class="form-select" asp-for="Generate.FromHour">
+                                @for (var h = 0; h < 24; h++)
+                                {
+                                    <option value="@h">@(new TimeOnly(h, 0).ToString("h tt"))</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" asp-for="Generate.ToHour"></label>
+                            <select class="form-select" asp-for="Generate.ToHour">
+                                @for (var h = 1; h <= 24; h++)
+                                {
+                                    <option value="@h">@(h == 24 ? "12 AM (midnight)" : new TimeOnly(h, 0).ToString("h tt"))</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                    @if (Model.PricePerHour != null)
+                    {
+                        <p class="inline-note">Price is taken from the field (@selectedField?.Name: @Model.PricePerHour.Value.ToString("N0") EGP / hour). Change it from Fields → Edit.</p>
+                    }
+                    <button class="btn btn-primary btn-block" type="submit">Generate slots</button>
+                </form>
+            </div>
+        </div>
+    </div>
+}
