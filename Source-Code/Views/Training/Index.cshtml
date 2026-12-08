@@ -1,0 +1,123 @@
+@model TrainingSessionsPageViewModel
+@{
+    var selected = Model.SelectedCoach;
+    ViewData["Title"] = selected == null ? "Training Sessions" : $"Training with {selected.FullName}";
+    var isCustomer = User.IsInRole(Roles.Customer);
+    var isSignedIn = User.Identity?.IsAuthenticated == true;
+    var thisPage = Url.Action("Index", "Training", new { coachId = selected?.Id });
+    var loginUrl = Url.Action("Login", "Account", new { returnUrl = thisPage });
+}
+
+<section class="container page-title">
+    <span class="eyebrow">Training</span>
+    <h1>Training Sessions</h1>
+    <p>Choose an upcoming group session and book your place. Prices are per player.</p>
+</section>
+
+<section class="section-sm">
+    <div class="container">
+        @if (Model.Coaches.Count > 0)
+        {
+            <nav class="filter-chips training-filter" aria-label="Filter sessions by coach">
+                <a class="chip-btn @(selected == null ? "active" : "")" asp-action="Index">All coaches</a>
+                @foreach (var c in Model.Coaches)
+                {
+                    <a class="chip-btn @(selected?.Id == c.Id ? "active" : "")" asp-action="Index" asp-route-coachId="@c.Id">
+                        @c.FullName.Replace("Captain ", "") <span class="chip-count">@Model.UpcomingSessionsByCoach.GetValueOrDefault(c.Id)</span>
+                    </a>
+                }
+            </nav>
+        }
+
+        @if (selected != null)
+        {
+            <div class="coach-banner">
+                <partial name="_CoachPhoto" model="@((selected.FullName, selected.CoachImage, "coach-banner-photo"))" />
+                <div class="coach-banner-text">
+                    <small>Coach</small>
+                    <h2>@selected.FullName</h2>
+                    <p>@selected.Experience</p>
+                </div>
+                <div class="price-box">
+                    <small>Price</small>
+                    <span class="price-tag">@selected.Price.ToString("N0") <span class="cur">EGP</span><span class="per">/ session</span></span>
+                </div>
+            </div>
+        }
+
+        @if (Model.Sessions.Count == 0)
+        {
+            <div class="empty-state">
+                <h3>No upcoming sessions @(selected == null ? "" : $"with {selected.FullName}") yet</h3>
+                <p>New group sessions are added every week — check back soon.</p>
+                @if (selected != null)
+                {
+                    <a class="btn btn-outline" asp-action="Index">See all coaches' sessions</a>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="session-list">
+                @foreach (var s in Model.Sessions)
+                {
+                    var bookedPct = s.MaxPlayer == 0 ? 100 : (int)Math.Round(s.Booked * 100.0 / s.MaxPlayer);
+                    <article class="session-card">
+                        <div class="session-date" aria-hidden="true">
+                            <span>@s.Start.ToString("ddd")</span>
+                            <strong>@s.Start.Day</strong>
+                            <span>@s.Start.ToString("MMM")</span>
+                        </div>
+                        <div class="session-body">
+                            <div class="session-coach">
+                                <partial name="_CoachPhoto" model="@((s.CoachName, s.CoachImage, "session-avatar"))" />
+                                <div>
+                                    <h4>Group training with @s.CoachName</h4>
+                                    <div class="session-meta">
+                                        <span>@s.Start.ToString("dddd, d MMM")</span>
+                                        <span>@s.Start.ToString("h:mm tt") – @s.End.ToString("h:mm tt") (@s.DurationMinutes min)</span>
+                                        <span>@s.FieldName</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="spots">
+                                <div class="spots-bar"><i style="width:@bookedPct%"></i></div>
+                                <span>@(s.IsFull ? "Full" : $"{s.SpotsLeft} of {s.MaxPlayer} places left")</span>
+                            </div>
+                        </div>
+                        <div class="session-side">
+                            <div class="session-price"><strong>@s.Price.ToString("N0") EGP</strong><span>per player</span></div>
+                            @if (s.UserBookingStatus == BookingStatuses.Paid)
+                            {
+                                <span class="status status-paid">You're booked</span>
+                            }
+                            else if (s.UserBookingStatus == BookingStatuses.Pending)
+                            {
+                                <a class="btn btn-primary btn-sm" asp-action="Payment" asp-route-id="@s.UserBookingId">Complete payment</a>
+                            }
+                            else if (s.IsFull)
+                            {
+                                <button type="button" class="btn btn-outline btn-sm" disabled>Full</button>
+                            }
+                            else if (isCustomer)
+                            {
+                                <form asp-action="Book" asp-route-id="@s.Id" method="post">
+                                    <input type="hidden" name="coachId" value="@selected?.Id" />
+                                    <button type="submit" class="btn btn-primary btn-sm">Book a place</button>
+                                </form>
+                            }
+                            else if (!isSignedIn)
+                            {
+                                <a class="btn btn-primary btn-sm" href="@loginUrl">Log in to book</a>
+                            }
+                            else
+                            {
+                                <button type="button" class="btn btn-outline btn-sm" disabled>Customers only</button>
+                            }
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </div>
+</section>

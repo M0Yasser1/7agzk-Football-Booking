@@ -1,0 +1,42 @@
+@model TrainingPaymentPageViewModel
+@{
+    ViewData["Title"] = "Training payment";
+    var b = Model.Booking;
+}
+<section class="container page-title">
+    <span class="eyebrow">Training session</span>
+    <h1>Complete your payment</h1>
+    <p>Review your training session and pay with PayPal to confirm your place.</p>
+</section>
+
+<section class="section-sm">
+    <div class="container pay-grid">
+        <div class="panel">
+            <h3>Booking summary</h3>
+            <div class="summary-coach">
+                <partial name="_CoachPhoto" model="@((b.CoachName, b.CoachImage, "summary-avatar"))" />
+                <div>
+                    <small>Group training with</small>
+                    <strong>@b.CoachName</strong>
+                </div>
+            </div>
+            <ul class="summary-list">
+                <li><span>Booking</span><strong>#@b.Id</strong></li>
+                <li><span>Date</span><strong>@b.Start.ToString("dddd, d MMMM yyyy")</strong></li>
+                <li><span>Time</span><strong>@b.Start.ToString("h:mm tt") – @b.End.ToString("h:mm tt")</strong></li>
+                <li><span>Field</span><strong>@b.FieldName</strong></li>
+                <li><span>Places</span><strong>1 player</strong></li>
+                <li><span>Status</span><partial name="_StatusBadge" model="b.Status" /></li>
+            </ul>
+            <div class="summary-total"><span>Total</span><strong>@b.Amount.ToString("N0") EGP</strong></div>
+        </div>
+
+        <partial name="_PayPalPanel" model="@(new PayPalPanelViewModel
+        {
+            Controller = "Training",
+            Id = b.Id,
+            Amount = b.Amount,
+            CancelConfirm = "Cancel this training booking? Your place will be given to someone else."
+        })" />
+    </div>
+</section>
