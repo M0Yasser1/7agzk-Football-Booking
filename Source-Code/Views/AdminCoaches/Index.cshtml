@@ -1,0 +1,49 @@
+@model List<AdminCoachRowViewModel>
+@{
+    ViewData["Title"] = "Coaches";
+    ViewData["Subtitle"] = "Coaches shown on the home page. Each coach's price applies to their training sessions.";
+}
+@section TopActions {
+    <a class="btn btn-outline btn-sm" asp-controller="AdminTraining" asp-action="Index">Training sessions</a>
+    <a class="btn btn-primary btn-sm" asp-action="Create">+ Add coach</a>
+}
+
+<div class="card">
+    <div class="card-header"><h3>@Model.Count coach(es)</h3></div>
+    @if (Model.Count == 0)
+    {
+        <div class="card-body"><p class="inline-note">No coaches yet. <a asp-action="Create">Add the first coach</a>.</p></div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr><th></th><th>Coach</th><th>Contact</th><th>Price / session</th><th>Sessions</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model)
+                    {
+                        var c = row.Coach;
+                        <tr>
+                            <td><partial name="_CoachPhoto" model="@((c.FullName, c.CoachImage, "table-avatar"))" /></td>
+                            <td><strong>@c.FullName</strong><div class="muted">@c.Experience</div></td>
+                            <td class="nowrap">@c.Phone<div class="muted">@c.Email</div></td>
+                            <td class="nowrap"><strong>@c.Price.ToString("N0") EGP</strong><div class="muted">per player</div></td>
+                            <td class="nowrap">@row.UpcomingSessions upcoming<div class="muted">@row.TotalSessions total</div></td>
+                            <td>
+                                <div class="actions">
+                                    <a class="btn btn-outline btn-sm" asp-controller="AdminTraining" asp-action="Create" asp-route-coachId="@c.Id">+ Session</a>
+                                    <a class="btn btn-outline btn-sm" asp-action="Edit" asp-route-id="@c.Id">Edit</a>
+                                    <form asp-action="Delete" asp-route-id="@c.Id" method="post" data-confirm="Delete coach &quot;@c.FullName&quot;?">
+                                        <button class="btn btn-danger btn-sm" type="submit">Delete</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
