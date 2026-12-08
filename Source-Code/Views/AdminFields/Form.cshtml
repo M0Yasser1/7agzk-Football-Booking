@@ -1,0 +1,70 @@
+@model FieldFormViewModel
+@using System.Text.Json
+@{
+    var isEdit = Model.Id > 0;
+    ViewData["Title"] = isEdit ? "Edit field" : "Add field";
+    var prices = (IReadOnlyDictionary<string, double>)ViewBag.Prices;
+}
+@section TopActions {
+    <a class="btn btn-outline btn-sm" asp-action="Index">← Back to fields</a>
+}
+
+<div class="card form-card">
+    <div class="card-body">
+        <form method="post" enctype="multipart/form-data" asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@(isEdit ? Model.Id : null)" novalidate>
+            <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label" asp-for="Name"></label>
+                    <input class="form-control" asp-for="Name" placeholder="e.g. 5-a-side Pitch" />
+                    <span asp-validation-for="Name"></span>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" asp-for="Price"></label>
+                    <input class="form-control" asp-for="Price" type="number" min="1" max="100000" step="1"
+                           data-default-prices="@JsonSerializer.Serialize(prices)" data-is-edit="@(isEdit ? "true" : "false")" />
+                    <span asp-validation-for="Price"></span>
+                    <p class="form-hint">Shown on the home page, the booking page and used for new bookings. Hours already booked keep their price.</p>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" asp-for="Type"></label>
+                    <select class="form-select" asp-for="Type">
+                        @foreach (var t in FieldTypes.All)
+                        {
+                            <option value="@t">@t</option>
+                        }
+                    </select>
+                    <span asp-validation-for="Type"></span>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" asp-for="Status"></label>
+                    <select class="form-select" asp-for="Status">
+                        <option value="@FieldStatuses.Active">Active (bookable)</option>
+                        <option value="@FieldStatuses.Maintenance">Maintenance (not bookable)</option>
+                    </select>
+                    <span asp-validation-for="Status"></span>
+                </div>
+                <div class="form-group full">
+                    <label class="form-label" asp-for="Description"></label>
+                    <textarea class="form-control" asp-for="Description" rows="3" placeholder="Short description shown on the field card"></textarea>
+                    <span asp-validation-for="Description"></span>
+                </div>
+                <div class="form-group full">
+                    <label class="form-label" asp-for="Image"></label>
+                    <img id="imagePreview" class="image-preview" src="@Model.ExistingImage" alt="Field image preview" hidden="@(string.IsNullOrEmpty(Model.ExistingImage))" />
+                    <input class="form-control" asp-for="Image" type="file" accept=".jpg,.jpeg,.png,.webp" />
+                    <p class="form-hint">JPG, PNG or WEBP, up to 3 MB. Leave empty to keep the current image.</p>
+                    <span asp-validation-for="Image"></span>
+                    @if (!string.IsNullOrEmpty(Model.ExistingImage))
+                    {
+                        <label class="form-check"><input asp-for="RemoveImage" /> Remove current image</label>
+                    }
+                </div>
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">@(isEdit ? "Save changes" : "Add field")</button>
+                <a class="btn btn-outline" asp-action="Index">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
