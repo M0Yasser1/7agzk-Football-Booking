@@ -1,0 +1,132 @@
+@model HomeViewModel
+@{
+    ViewData["Title"] = "Home";
+    var minPrice = Model.Fields.Count > 0 ? Model.Fields.Min(f => f.PricePerHour) : 0;
+}
+
+<!-- Hero: text block + image (as in the design sketch) -->
+<section class="hero" id="home">
+    <div class="container">
+        <div class="hero-card">
+            <div class="hero-text">
+                <span class="eyebrow">7agzk Football Club</span>
+                <h1>Your pitch is <em>one click</em> away.</h1>
+                <p>Choose a 5-a-side, 7-a-side or 11-a-side field, pick the hours that suit your team and confirm in under a minute.</p>
+                <div class="hero-actions">
+                    <a class="btn btn-accent btn-lg" href="#fields">Book a Field</a>
+                    <a class="btn btn-ghost-light btn-lg" href="#training">Training Sessions</a>
+                </div>
+                <div class="hero-stats">
+                    <div><strong>@Model.Fields.Count</strong><span>Pitches</span></div>
+                    <div><strong>@Model.Coaches.Count</strong><span>Coaches</span></div>
+                    @if (minPrice > 0)
+                    {
+                        <div><strong>@minPrice.ToString("N0") EGP</strong><span>From / hour</span></div>
+                    }
+                </div>
+            </div>
+            <div class="hero-media">
+                <img src="~/images/hero-pitch.jpg" alt="Aerial view of a floodlit football pitch at night" width="1200" height="827" fetchpriority="high" />
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Fields -->
+<section class="section" id="fields">
+    <div class="container">
+        <div class="section-head">
+            <div>
+                <span class="eyebrow">Fields</span>
+                <h2>Pick your pitch</h2>
+                <p>Floodlit pitches with premium turf. Prices are per hour — book as many hours as you like.</p>
+            </div>
+        </div>
+
+        @if (Model.Fields.Count == 0)
+        {
+            <div class="empty-state">
+                <h3>No fields are open right now</h3>
+                <p>Please check back soon.</p>
+            </div>
+        }
+        else
+        {
+            <div class="card-grid">
+                @foreach (var card in Model.Fields)
+                {
+                    <partial name="_FieldCard" model="card" />
+                }
+            </div>
+        }
+    </div>
+</section>
+
+<!-- Coach / Training: one section that works like Fields (card → dedicated booking page) -->
+<section class="section pt-0" id="training">
+    <div class="container">
+        <div class="section-head">
+            <div>
+                <span class="eyebrow">Training</span>
+                <h2>Train with our coaches</h2>
+                <p>Group training sessions led by experienced captains — pick a coach to see their sessions and book a place.</p>
+            </div>
+            <a class="link-arrow" asp-controller="Training" asp-action="Index">All training sessions</a>
+        </div>
+
+        @if (Model.Coaches.Count == 0)
+        {
+            <div class="empty-state">
+                <h3>Coaches will be announced soon</h3>
+            </div>
+        }
+        else
+        {
+            <div class="card-grid">
+                @foreach (var coach in Model.Coaches)
+                {
+                    <partial name="_CoachCard" model="@(new CoachCardViewModel { Coach = coach, UpcomingSessions = Model.UpcomingSessionsByCoach.GetValueOrDefault(coach.Id) })" />
+                }
+            </div>
+        }
+    </div>
+</section>
+
+<!-- How to book -->
+<section class="section pt-0" id="how-to-book">
+    <div class="container">
+        <div class="section-head">
+            <div>
+                <span class="eyebrow">How To Book</span>
+                <h2>Book in three simple steps</h2>
+            </div>
+        </div>
+
+        <div class="steps">
+            <article class="step-card">
+                <span class="step-num">1</span>
+                <div class="step-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2" /><line x1="12" y1="5" x2="12" y2="19" /><circle cx="12" cy="12" r="2.5" /></svg></div>
+                <h3>Choose a field</h3>
+                <p>Pick the 5-a-side, 7-a-side or 11-a-side pitch. The hourly price is shown on every card.</p>
+            </article>
+            <article class="step-card">
+                <span class="step-num">2</span>
+                <div class="step-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2" /><line x1="3" y1="9" x2="21" y2="9" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="16" y1="2" x2="16" y2="6" /></svg></div>
+                <h3>Pick date &amp; hours</h3>
+                <p>Select a date, then tap any available hours you need. The total updates instantly.</p>
+            </article>
+            <article class="step-card">
+                <span class="step-num">3</span>
+                <div class="step-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg></div>
+                <h3>Confirm &amp; pay</h3>
+                <p>Confirm your booking and pay with PayPal to secure your hours.</p>
+            </article>
+        </div>
+
+        <div class="cta-strip">
+            <a class="btn btn-ghost-light" href="#training">Coaches</a>
+            <a class="btn btn-ghost-light" href="#fields">Fields</a>
+            <span class="cta-text">Ready? Pick a field and play.</span>
+        </div>
+    </div>
+</section>
