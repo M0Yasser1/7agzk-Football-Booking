@@ -1,0 +1,30 @@
+@model List<FieldCardViewModel>
+@{
+    ViewData["Title"] = "Fields";
+}
+<section class="container page-title">
+    <span class="eyebrow">Fields</span>
+    <h1>Choose your pitch</h1>
+    <p>All pitches are floodlit with artificial turf. Prices are per hour and depend on the field size.</p>
+</section>
+
+<section class="section-sm">
+    <div class="container">
+        @if (Model.Count == 0)
+        {
+            <div class="empty-state">
+                <h3>No fields yet</h3>
+                <p>The club has not added any fields yet. Please check back soon.</p>
+            </div>
+        }
+        else
+        {
+            <div class="card-grid">
+                @foreach (var card in Model)
+                {
+                    <partial name="_FieldCard" model="card" />
+                }
+            </div>
+        }
+    </div>
+</section>

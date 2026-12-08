@@ -1,0 +1,107 @@
+@model FieldBookingViewModel
+@using System.Text.Json
+@{
+    ViewData["Title"] = $"Book {Model.Field.Name}";
+    var f = Model.Field;
+    var isSignedIn = User.Identity?.IsAuthenticated == true;
+    var isCustomer = User.IsInRole(Roles.Customer);
+    var returnUrl = Url.Action("Book", "Fields", new { id = f.Id, date = Model.SelectedDate.ToString("yyyy-MM-dd") });
+    var slotsJson = JsonSerializer.Serialize(Model.Slots, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+}
+
+<section class="container page-title text-center">
+    <span class="eyebrow">Field Booking</span>
+    <h1>@f.Name</h1>
+</section>
+
+<section class="section-sm">
+    <div class="container">
+        <div class="booking-layout" id="bookingPage"
+             data-field-id="@f.Id"
+             data-slots-url="@Url.Action("Slots", "Fields")"
+             data-price="@Model.PricePerHour.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+
+            <div class="booking-card">
+                <div class="booking-media">
+                    <img src="@(f.FieldImage ?? "/images/fields/pitch-5.svg")" alt="@f.Name" />
+                </div>
+
+                <div class="booking-field-info">
+                    <div>
+                        <h2>@f.Name</h2>
+                        <p>@f.Description</p>
+                    </div>
+                    <div class="price-box">
+                        <small>Price</small>
+                        <span class="price-tag">@Model.PricePerHour.ToString("N0") <span class="cur">EGP</span><span class="per">/ hour</span></span>
+                    </div>
+                </div>
+
+                @if (f.Status != FieldStatuses.Active)
+                {
+                    <div class="flash error">This field is under maintenance and cannot be booked right now.</div>
+                }
+
+                <div class="date-picker">
+                    <label class="form-label" for="bookingDate">Date of Book</label>
+                    <input class="form-control" type="date" id="bookingDate"
+                           value="@Model.SelectedDate.ToString("yyyy-MM-dd")"
+                           min="@Model.MinDate.ToString("yyyy-MM-dd")"
+                           max="@Model.MaxDate.ToString("yyyy-MM-dd")" required />
+                </div>
+
+                <div class="slot-head">
+                    <span class="form-label" id="slotLabel">Time Slot</span>
+                    <div class="legend" aria-hidden="true">
+                        <span><i class="l-available"></i>Available</span>
+                        <span><i class="l-selected"></i>Selected</span>
+                        <span><i class="l-booked"></i>Booked</span>
+                        <span><i class="l-off"></i>Closed / passed</span>
+                    </div>
+                </div>
+
+                <div class="slot-grid" id="slotGrid" role="group" aria-labelledby="slotLabel"></div>
+                <p class="form-hint" id="selectionHint" aria-live="polite"></p>
+                <script type="application/json" id="initialSlots">@Html.Raw(slotsJson)</script>
+            </div>
+
+            <form class="booking-bar" asp-controller="Bookings" asp-action="Create" method="post">
+                <input type="hidden" name="FieldId" value="@f.Id" />
+                <input type="hidden" name="Date" id="hiddenDate" value="@Model.SelectedDate.ToString("yyyy-MM-dd")" />
+                <div id="hiddenSlots" hidden></div>
+
+                <div class="booking-bar-left">
+                    @if (isCustomer)
+                    {
+                        <button type="submit" class="btn btn-accent btn-lg" id="confirmButton" disabled>Confirm Payment</button>
+                    }
+                    else if (!isSignedIn)
+                    {
+                        <a class="btn btn-accent btn-lg" id="loginToBook"
+                           data-base="@Url.Action("Login", "Account")?returnUrl="
+                           href="@Url.Action("Login", "Account", new { returnUrl })">Log in to book</a>
+                    }
+                    else
+                    {
+                        <button type="button" class="btn btn-accent btn-lg" disabled>Customers only</button>
+                    }
+                    <span class="selection-summary" id="selectionSummary">Tap one or more available hours.</span>
+                </div>
+
+                <div class="total-box">
+                    <small>Price</small>
+                    <div class="total"><span id="totalPrice">0</span> <span class="cur">EGP</span></div>
+                </div>
+            </form>
+
+            <p class="booking-note">
+                After you confirm, your hours are held for <strong>@Model.PaymentTimeoutMinutes minutes</strong> while you complete the payment.
+                Unpaid bookings are cancelled automatically.
+            </p>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/booking.js" asp-append-version="true"></script>
+}
