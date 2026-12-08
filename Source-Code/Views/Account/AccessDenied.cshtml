@@ -1,0 +1,18 @@
+@{
+    ViewData["Title"] = "Access denied";
+    var isAdmin = User.IsInRole(Roles.Admin);
+}
+<section class="container error-page">
+    <div class="code">403</div>
+    <h1>Access denied</h1>
+    @if (isAdmin)
+    {
+        <p>Admin accounts manage the club and cannot make customer bookings. Log in with a customer account to book a field.</p>
+        <a class="btn btn-primary" asp-controller="AdminDashboard" asp-action="Index">Go to the dashboard</a>
+    }
+    else
+    {
+        <p>You do not have permission to open this page.</p>
+        <a class="btn btn-primary" asp-controller="Home" asp-action="Index">Back to home</a>
+    }
+</section>
