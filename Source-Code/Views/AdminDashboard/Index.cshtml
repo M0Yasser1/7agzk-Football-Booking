@@ -1,0 +1,83 @@
+@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+    ViewData["Subtitle"] = $"Overview for {DateTime.Now:dddd, d MMMM yyyy}";
+    var maxField = Model.RevenueByField.Count > 0 ? Math.Max(1, Model.RevenueByField.Max(r => r.Revenue)) : 1;
+    var maxDay = Math.Max(1, Model.RevenueLast7Days.Max(r => r.Revenue));
+}
+@section TopActions {
+    <a class="btn btn-primary btn-sm" asp-controller="AdminTimeSlots" asp-action="Index">Manage time slots</a>
+}
+
+<div class="stat-grid">
+    <div class="stat-card highlight"><small>Total revenue</small><strong>@Model.TotalRevenue.ToString("N0") EGP</strong><span>Fields @Model.FieldRevenue.ToString("N0") · Training @Model.TrainingRevenue.ToString("N0")</span></div>
+    <div class="stat-card"><small>This month</small><strong>@Model.MonthRevenue.ToString("N0") EGP</strong><span>@DateTime.Now.ToString("MMMM yyyy")</span></div>
+    <div class="stat-card"><small>Field bookings today</small><strong>@Model.TodayBookings</strong><span>Pending or paid, played today</span></div>
+    <div class="stat-card"><small>Waiting for payment</small><strong>@Model.PendingBookings</strong><span>Pending field bookings</span></div>
+    <div class="stat-card"><small>Paid field bookings</small><strong>@Model.PaidBookings</strong><span>@Model.CancelledBookings cancelled (incl. auto-cancelled)</span></div>
+    <div class="stat-card"><small>Upcoming training sessions</small><strong>@Model.UpcomingSessions</strong><span>Within the booking window</span></div>
+    <div class="stat-card"><small>Paid training places</small><strong>@Model.TrainingPlayers</strong><span>In upcoming sessions</span></div>
+    <div class="stat-card"><small>Customers</small><strong>@Model.CustomersCount</strong><span>@Model.FieldsCount field(s)</span></div>
+</div>
+
+<div class="admin-grid-2">
+    <div class="card">
+        <div class="card-header"><h3>Revenue – last 7 days</h3></div>
+        <div class="card-body bar-list">
+            @foreach (var day in Model.RevenueLast7Days)
+            {
+                <div class="bar-row">
+                    <span>@day.Label</span>
+                    <div class="bar" title="@day.Bookings payment(s)"><i style="width:@((int)(day.Revenue / maxDay * 100))%"></i></div>
+                    <strong>@day.Revenue.ToString("N0")</strong>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><h3>Revenue by field &amp; coach</h3></div>
+        <div class="card-body">
+            @if (Model.RevenueByField.Count == 0)
+            {
+                <p class="inline-note">No paid bookings yet.</p>
+            }
+            else
+            {
+                <div class="bar-list">
+                    @foreach (var row in Model.RevenueByField)
+                    {
+                        <div class="bar-row">
+                            <span>@row.Label</span>
+                            <div class="bar" title="@row.Bookings booking(s)"><i style="width:@((int)(row.Revenue / maxField * 100))%"></i></div>
+                            <strong>@row.Revenue.ToString("N0")</strong>
+                        </div>
+                    }
+                </div>
+            }
+            <h4 class="form-label mt-3">Field prices (per hour)</h4>
+            <div class="price-pills">
+                @foreach (var f in Model.FieldPrices)
+                {
+                    <a class="price-pill" asp-controller="AdminFields" asp-action="Edit" asp-route-id="@f.Id">@f.Name: <b>@f.Price.ToString("N0") EGP</b></a>
+                }
+            </div>
+            <h4 class="form-label mt-3">Coach prices (per player, per session)</h4>
+            <div class="price-pills">
+                @foreach (var c in Model.CoachPrices)
+                {
+                    <a class="price-pill" asp-controller="AdminCoaches" asp-action="Edit" asp-route-id="@c.Id">@c.FullName: <b>@c.Price.ToString("N0") EGP</b></a>
+                }
+            </div>
+            <p class="inline-note">Click a price to edit it. Changes show on the website straight away.</p>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3>Latest bookings</h3>
+        <a class="link-arrow" asp-controller="AdminBookings" asp-action="Index">All bookings</a>
+    </div>
+    <partial name="_BookingsTable" model="Model.RecentBookings" />
+</div>
